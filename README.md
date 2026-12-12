@@ -3,7 +3,7 @@
 A [Claude Code](https://claude.com/claude-code) plugin for
 [Dagny](https://dagny.co), a task tracker that models work as a directed
 acyclic graph of dependencies. The plugin connects Claude Code to Dagny's
-MCP server and adds a skill, agents, and hooks for a task-driven
+MCP server and adds a skill, agents, and a hook for a task-driven
 pull-request workflow.
 
 ## Contents
@@ -14,14 +14,20 @@ pull-request workflow.
 | Skill `dagny-tasks` | How to use the tools: task references, filters, and the PR-based workflow. |
 | Agent `task-planner` | Breaks a feature or bug into a graph of tasks with dependencies, estimates, and values. |
 | Agent `pr-workflow` | Creates the branch and PR for an implemented task and updates the task's status. |
-| Hook (before `gh pr create`) | Blocks a PR whose body has no `Fixes #N`, `Closes #N`, or `Resolves #N`. |
 | Hook (after `git commit`) | Reminds Claude to update the Dagny task when a commit closes an issue. |
+
+The same marketplace also has the plugin
+[`pr-closing-keyword`](plugins/pr-closing-keyword/README.md). Its hook
+checks, before `gh pr create`, that a pull request's body has `Fixes #N`,
+`Closes #N`, or `Resolves #N`. The check does not depend on Dagny, so the
+dagny plugin does not include it. Install it with
+`/plugin install pr-closing-keyword@dagny-plugin`.
 
 ## Requirements
 
 - Claude Code.
 - A Dagny account at [dagny.co](https://dagny.co).
-- `jq` on your `PATH`. The hooks use it.
+- `jq` on your `PATH`. The hook uses it.
 - The GitHub CLI `gh`, for the PR workflow.
 
 ## Installation
