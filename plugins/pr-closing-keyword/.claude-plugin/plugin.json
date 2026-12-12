@@ -1,0 +1,12 @@
+{
+  "name": "pr-closing-keyword",
+  "version": "0.1.0",
+  "description": "A hook that checks that the body of a pull request created with gh pr create closes an issue with Fixes #N, Closes #N, or Resolves #N.",
+  "author": {
+    "name": "Kris Nuttycombe",
+    "url": "https://github.com/nuttycom"
+  },
+  "repository": "https://github.com/nuttycom/dagny-plugin",
+  "license": "MIT",
+  "keywords": ["github", "pull-request", "hook"]
+}

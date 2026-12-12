@@ -12,6 +12,11 @@
         "repo": "nuttycom/dagny-plugin"
       },
       "description": "DAG-oriented task management with GitHub integration. Provides task planning, PR workflow automation, and bidirectional GitHub sync via MCP."
+    },
+    {
+      "name": "pr-closing-keyword",
+      "source": "./plugins/pr-closing-keyword",
+      "description": "A hook that checks that the body of a pull request created with gh pr create closes an issue with Fixes #N, Closes #N, or Resolves #N. Install it separately; the dagny plugin does not include it."
     }
   ]
 }
