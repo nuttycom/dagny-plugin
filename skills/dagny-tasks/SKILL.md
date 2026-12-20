@@ -36,7 +36,7 @@ later, and must then sign in again.
 | `mcp__dagny__get_task` | Get full task details including GitHub links. Accepts `task_id` (UUID) or `short_id` (integer) |
 | `mcp__dagny__list_tasks` | List tasks with filters and field selection (see below) |
 | `mcp__dagny__search_tasks` | One page of tasks matching a text, short id, or GitHub issue number, as lightweight results with each task's status; open tasks only unless `include_closed` is true (see below) |
-| `mcp__dagny__create_task` | Create a task from `project_id` and `title`, and optionally `description`, `status_id`, `estimate`, `value`, `tags`, `depends_on`, `assignee_id`, and `repo_id`, a linked GitHub repository to open the task's issue in (see create_task with a repo below) |
+| `mcp__dagny__create_task` | Create a task or an objective from `project_id` and `title`, and optionally `kind` (`task`, the default, or `objective`), `description`, `value`, `tags`, `depends_on`, and `assignee_id`. A task also takes `status_id`, `estimate`, and `repo_id`, a linked GitHub repository to open the task's issue in (see create_task with a repo below). An objective also takes `objective_state`, and its answer gives the id of its objective label (see Creating Objectives below) |
 | `mcp__dagny__update_task` | Change a task's or objective's `title`, `description`, `status_id`, `estimate`, `value`, `assignee_id`, or `objective_state`, and its tags, dependencies, and collaborators (see Updating Tasks below). Takes `project_id` and `task_id`, not `short_id` |
 | `mcp__dagny__list_statuses` | List statuses configured for a project |
 | `mcp__dagny__list_transitions` | List allowed status transitions for a project |
@@ -315,6 +315,72 @@ depend on them:
 3. Create dependent tasks with `depends_on` referencing the earlier IDs.
 4. Tasks that can be created in parallel (no mutual deps) should use
    parallel tool calls.
+5. When the tasks deliver a goal, create an objective for the goal last,
+   with `depends_on` naming those tasks (see Creating Objectives below).
+
+### Creating Objectives
+
+An objective is a node that names a goal. The tasks that the objective
+depends on, and their blockers, are the work that delivers the goal. An
+objective has a state in place of a status, and it has no estimate and
+no GitHub issue.
+
+Call `create_task` with `kind: "objective"` to create an objective:
+
+- `objective_state` sets the objective's state: `active` (the default),
+  `paused`, or `retired`.
+- `description`, `value`, `tags`, `depends_on`, and `assignee_id` work as
+  they do for a task.
+- For an objective, the tool refuses `status_id`, `estimate`, and
+  `repo_id`. For a task, it refuses `objective_state`. The refusal names
+  the argument, and the refused call creates nothing.
+
+Dagny derives an objective label from each objective. The answer gives
+the id of the objective and the id of its label:
+
+```
+Objective created with ID: <objective-uuid>. Its objective label has ID: <label-uuid>
+```
+
+The `objectives` field of a `list_tasks` filter takes the label id, not
+the objective's id. The filter of a saved view takes the label id in the
+same way. If Dagny finds no label for the new objective, the answer says
+so in place of the label id. Then call `list_labels` with
+`scheme: "objective"`: it lists each objective label with the id of its
+objective.
+
+A task is a member of the objective's label in these cases:
+
+- The objective depends on the task, directly or through other tasks.
+- A user pinned the label on the task with `set_label_pin`.
+- The objective is active, and the classification model infers that the
+  task belongs to the label.
+
+The objective's `value` reaches the tasks that it depends on through
+their `effectiveValue`.
+
+To create an objective for work that exists:
+
+1. Find the tasks that deliver the goal, with `search_tasks` or
+   `list_tasks`, and capture their task ids.
+2. Create the objective with `depends_on` naming those tasks:
+
+   ```
+   create_task(project_id=<project-uuid>, kind="objective",
+               title="Users can work offline", value=5,
+               depends_on=[<task-uuid-1>, <task-uuid-2>])
+   ```
+
+3. List the objective's work with the label id from the answer:
+
+   ```
+   list_tasks(project_id=<project-uuid>,
+              filter={"objectives": [<label-uuid>]},
+              fields="title,status,deps")
+   ```
+
+To add work to an objective later, call `update_task` on the objective
+with `add_depends_on`.
 
 ### Priority-Driven Workflow
 
@@ -366,7 +432,7 @@ user UUIDs. Every user that `assignee_id`, `collaborator_ids`, or
 - Use descriptive task titles (imperative mood, concise).
 - Add descriptions with enough context for future sessions.
 - Tag tasks by area: `server`, `client`, `github`, `mcp`, `deploy`, `security`, etc.
-- Set `value` on goal-level tasks to drive priority propagation.
+- Create an objective for the goal of an effort, and set `value` on it to drive priority propagation.
 - Build out the task graph before starting work — plan first, then execute.
 - Set tasks to "In Review" when the PR is ready for review, never to "Complete".
 - Use `get_task` with `short_id` to look up GitHub issue numbers before creating PRs.
